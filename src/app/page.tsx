@@ -1,103 +1,127 @@
-import Image from "next/image";
+'use client';
+
+import { useState } from 'react';
+import { toast, ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
+import axios from 'axios';
+
+import Navbar from '../components/Navbar';
+import HeroSection from '../components/HeroSection';
+import Footer from '../components/Footer';
+import InfoCard from '../components/InfoCard';
+import { FiMail, FiLinkedin } from 'react-icons/fi';
 
 export default function Home() {
-  return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+  const [activeCard, setActiveCard] = useState<string | null>(null);
+  const [originalUrl, setOriginalUrl] = useState<string>('');
+  const [shortUrl, setShortUrl] = useState<string | null>(null);
+  const [loading, setLoading] = useState<boolean>(false);
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+  const handleShortenUrl = async () => {
+    if (!originalUrl) {
+      toast.error('Por favor, insira uma URL para encurtar.');
+      return;
+    }
+    setLoading(true);
+    setShortUrl(null);
+    try {
+      const apiUrl = `${process.env.NEXT_PUBLIC_API_URL}/shorten`;
+      const response = await axios.post(apiUrl, {
+        originalUrl: originalUrl,
+      });
+
+      setShortUrl(response.data.shortUrl);
+      toast.success('Link encurtado com sucesso!');
+      setOriginalUrl('');
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response) {
+        toast.error(error.response.data.error || 'Ocorreu um erro ao encurtar o link.');
+      } else {
+        console.error('Erro de Axios:', error);
+        toast.error('Não foi possível conectar ao servidor. Verifique sua conexão.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const copyToClipboard = () => {
+    if (shortUrl) {
+      navigator.clipboard.writeText(shortUrl);
+      toast.info('Link encurtado copiado para a área de transferência!');
+    }
+  };
+
+  const handleCardToggle = (cardName: string) => {
+    setActiveCard(current => (current === cardName ? null : cardName));
+  };
+
+  const handleCloseCard = () => {
+    setActiveCard(null);
+  };
+
+  const copyEmailToClipboard = () => {
+    const email = process.env.NEXT_PUBLIC_PROFESSIONAL_EMAIL;
+    if (email) {
+      navigator.clipboard.writeText(email);
+      toast.info('E-mail copiado para a área de transferência!');
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#0A0A0A] text-gray-200 flex flex-col font-sans">
+      <ToastContainer position="top-center" autoClose={3000} theme="dark" />
+      
+      <Navbar onLinkClick={handleCardToggle} />
+
+      <HeroSection
+        originalUrl={originalUrl}
+        setOriginalUrl={setOriginalUrl}
+        shortUrl={shortUrl}
+        loading={loading}
+        handleShortenUrl={handleShortenUrl}
+        copyToClipboard={copyToClipboard}
+      />
+
+      <Footer />
+
+      {activeCard === 'contact' && (
+        <InfoCard title="Contato" onClose={handleCloseCard}>
+          <div className="flex flex-col space-y-4">
+            <button
+              onClick={copyEmailToClipboard}
+              className="flex items-center p-3 bg-gray-800 hover:bg-gray-700 rounded-lg transition-colors w-full"
+            >
+              <FiMail className="mr-3 text-blue-400" size={20} />
+              <span>{process.env.NEXT_PUBLIC_PROFESSIONAL_EMAIL}</span>
+            </button>
+            <a
+              href={process.env.NEXT_PUBLIC_LINKEDIN_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center p-3 bg-gray-800 hover:bg-gray-700 rounded-lg transition-colors w-full"
+            >
+              <FiLinkedin className="mr-3 text-blue-400" size={20} />
+              <span>Herick Moreira</span>
+            </a>
+          </div>
+        </InfoCard>
+      )}
+
+      {activeCard === 'coffee' && (
+        <InfoCard title="Me pague um café ☕" onClose={handleCloseCard}>
+          <div className="text-center">
+            <p className="mb-4">
+              Se esta ferramenta foi útil para você, considere me apoiar com um café!
+              Sua contribuição ajuda a manter projetos como este no ar.
+            </p>
+            <div className="bg-white p-4 rounded-lg inline-block">
+              <img src={process.env.NEXT_PUBLIC_PIX_QR_CODE_URL} alt="QR Code PIX" width="150" height="150" />
+            </div>
+            <p className="mt-2 text-sm text-gray-400">Escaneie o QR Code com o app do seu banco.</p>
+          </div>
+        </InfoCard>
+      )}
     </div>
   );
 }
